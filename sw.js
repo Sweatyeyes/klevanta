@@ -1,9 +1,10 @@
 // Клеванты — сервис-воркер: игра ставится на телефон как приложение и запускается без сети (вместе с музыкой).
 // Сначала сеть (обновления приходят сразу); если сеть не ответила за 4 с, а копия есть — сразу копия (сеть докачает её в фоне). При изменении файла — поменять версию V.
-const V='klevanty-v9',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
+const V='klevanty-v10',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>Promise.all(FILES.map(f=>c.add(f).catch(()=>{})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin)return;
+ if(u.pathname==='/flags'||u.pathname.startsWith('/auth/'))return; /* v513: API не из кэша SW */
  const rng=r.headers.has('range');
  const net=fetch(r).then(res=>{if(res.ok&&res.status===200&&!rng){const c=res.clone();caches.open(V).then(ca=>ca.put(r,c))}return res});
  const cached=()=>caches.match(r.url,{ignoreSearch:true}).then(m=>m||(r.mode==='navigate'?caches.match('index.html'):undefined));
